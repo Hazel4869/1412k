@@ -1,0 +1,669 @@
+<!DOCTYPE html><html lang="en"><head><meta name="x-poe-datastore-behavior" content="local_only"><meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://code.jquery.com https://unpkg.com https://d3js.org https://threejs.org https://cdn.plot.ly https://stackpath.bootstrapcdn.com https://maps.googleapis.com https://cdn.tailwindcss.com https://ajax.googleapis.com https://kit.fontawesome.com https://cdn.datatables.net https://maxcdn.bootstrapcdn.com https://code.highcharts.com https://tako-static-assets-production.s3.amazonaws.com https://www.youtube.com https://fonts.googleapis.com https://fonts.gstatic.com https://pfst.cf2.poecdn.net https://puc.poecdn.net https://i.imgur.com https://wikimedia.org https://*.icons8.com https://*.giphy.com https://picsum.photos https://images.unsplash.com; frame-src 'self' https://www.youtube.com https://trytako.com; child-src 'self'; manifest-src 'self'; worker-src 'self'; upgrade-insecure-requests; block-all-mixed-content;">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lucky Spin - St. Patrick's Day</title>
+<link href="https://fonts.googleapis.com/css2?family=Bungee+Shade&amp;family=Fredoka:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #f5a623;
+    --gold-light: #ffd700;
+    --gold-dark: #c8860a;
+    --green-dark: #2d6e2d;
+    --green-mid: #3a8c3a;
+    --green-light: #5cb85c;
+    --green-pale: #8fd68f;
+    --bg: #f0f7e8;
+    --text: #1a3a1a;
+    --overlay-bg: rgba(255,255,255,0.95);
+    --modal-shadow: rgba(0,0,0,0.3);
+  }
+  html.dark {
+    --bg: #0d1f0d;
+    --text: #d4ecd4;
+    --overlay-bg: rgba(20,40,20,0.95);
+    --modal-shadow: rgba(0,0,0,0.6);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Fredoka', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Animated background shamrocks */
+  .bg-shamrocks {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+  }
+  .bg-shamrocks span {
+    position: absolute;
+    font-size: 24px;
+    opacity: 0.08;
+    animation: floatUp linear infinite;
+  }
+  html.dark .bg-shamrocks span { opacity: 0.05; }
+
+  @keyframes floatUp {
+    0% { transform: translateY(110vh) rotate(0deg); opacity: 0; }
+    10% { opacity: 0.08; }
+    90% { opacity: 0.08; }
+    100% { transform: translateY(-10vh) rotate(360deg); opacity: 0; }
+  }
+  html.dark .bg-shamrocks span {
+    animation-name: floatUpDark;
+  }
+  @keyframes floatUpDark {
+    0% { transform: translateY(110vh) rotate(0deg); opacity: 0; }
+    10% { opacity: 0.05; }
+    90% { opacity: 0.05; }
+    100% { transform: translateY(-10vh) rotate(360deg); opacity: 0; }
+  }
+
+  .app-container {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: 20px;
+    width: 100%;
+    max-width: 500px;
+  }
+
+  .title {
+    font-family: 'Bungee Shade', cursive;
+    font-size: clamp(28px, 7vw, 48px);
+    background: linear-gradient(180deg, var(--gold-light) 0%, var(--gold) 40%, var(--gold-dark) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(0 3px 6px rgba(0,0,0,0.3));
+    text-align: center;
+    line-height: 1.2;
+  }
+
+  .wheel-wrapper {
+    position: relative;
+    width: clamp(280px, 80vw, 420px);
+    height: clamp(280px, 80vw, 420px);
+  }
+
+  /* Gold outer ring */
+  .wheel-border {
+    position: absolute;
+    inset: -12px;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, #f5d76e, #c8860a, #f5d76e, #ffd700, #c8860a, #f5d76e, #ffd700, #c8860a, #f5d76e);
+    box-shadow:
+      0 0 30px rgba(245, 166, 35, 0.4),
+      inset 0 0 20px rgba(0,0,0,0.2);
+    z-index: 0;
+  }
+  .wheel-border::after {
+    content: '';
+    position: absolute;
+    inset: 8px;
+    border-radius: 50%;
+    background: transparent;
+    border: 3px solid rgba(255,255,255,0.15);
+  }
+
+  /* The spinning canvas */
+  .wheel-canvas-container {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    overflow: hidden;
+    z-index: 1;
+  }
+
+  #wheelCanvas {
+    width: 100%;
+    height: 100%;
+    transition: none;
+  }
+
+  /* Diamond pointer at top */
+  .pointer {
+    position: absolute;
+    top: -38px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    width: 44px;
+    height: 52px;
+    filter: drop-shadow(0 4px 8px rgba(0,0,0,0.35));
+  }
+
+  /* Center spin button */
+  .spin-btn {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 5;
+    width: clamp(64px, 18vw, 90px);
+    height: clamp(64px, 18vw, 90px);
+    border-radius: 50%;
+    border: 4px solid var(--gold);
+    background: radial-gradient(circle at 35% 35%, #7ed87e, #3a8c3a 60%, #2d6e2d);
+    color: #ffd700;
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    font-size: clamp(14px, 4vw, 20px);
+    letter-spacing: 2px;
+    cursor: pointer;
+    box-shadow:
+      0 4px 15px rgba(0,0,0,0.3),
+      inset 0 2px 4px rgba(255,255,255,0.3);
+    transition: transform 0.15s, box-shadow 0.15s;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.4);
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .spin-btn:hover:not(:disabled) {
+    transform: translate(-50%, -50%) scale(1.08);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.35), inset 0 2px 4px rgba(255,255,255,0.3);
+  }
+  .spin-btn:active:not(:disabled) {
+    transform: translate(-50%, -50%) scale(0.95);
+  }
+  .spin-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
+
+  /* Result text */
+  .result-area {
+    text-align: center;
+    min-height: 60px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .result-label {
+    font-size: 14px;
+    color: var(--green-mid);
+    opacity: 0.7;
+    font-weight: 600;
+  }
+  .result-text {
+    font-size: clamp(20px, 5vw, 32px);
+    font-weight: 700;
+    color: var(--gold);
+    text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Result modal overlay */
+  .result-modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.55);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    animation: fadeIn 0.3s ease;
+  }
+  .result-modal-overlay.show { display: flex; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .result-modal {
+    background: var(--overlay-bg);
+    border-radius: 24px;
+    padding: 32px 40px;
+    text-align: center;
+    box-shadow: 0 20px 60px var(--modal-shadow);
+    border: 3px solid var(--gold);
+    max-width: 340px;
+    width: 90%;
+    animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+  @keyframes popIn {
+    0% { transform: scale(0.5); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .result-modal .emoji { font-size: 56px; margin-bottom: 12px; }
+  .result-modal .prize-name {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--gold-dark);
+    margin-bottom: 8px;
+  }
+  html.dark .result-modal .prize-name { color: var(--gold-light); }
+  .result-modal .prize-sub {
+    font-size: 15px;
+    color: var(--green-dark);
+    margin-bottom: 20px;
+  }
+  html.dark .result-modal .prize-sub { color: var(--green-pale); }
+  .result-modal .close-btn {
+    background: linear-gradient(135deg, var(--green-mid), var(--green-dark));
+    color: #fff;
+    border: none;
+    padding: 12px 32px;
+    border-radius: 30px;
+    font-family: 'Fredoka', sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  }
+  .result-modal .close-btn:hover {
+    transform: scale(1.05);
+  }
+
+  /* Confetti */
+  .confetti-container {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 99;
+    overflow: hidden;
+  }
+  .confetti-piece {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    top: -20px;
+    animation: confettiFall linear forwards;
+  }
+  @keyframes confettiFall {
+    0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+  }
+
+  /* Sparkle on wheel */
+  .sparkle {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    background: var(--gold-light);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 2;
+    animation: sparkleAnim 1.5s ease-in-out infinite;
+  }
+  @keyframes sparkleAnim {
+    0%, 100% { opacity: 0; transform: scale(0); }
+    50% { opacity: 1; transform: scale(1); }
+  }
+
+  .footer-text {
+    font-size: 12px;
+    opacity: 0.4;
+    text-align: center;
+    margin-top: 8px;
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-shamrocks" id="bgShamrocks"></div>
+
+<div class="app-container">
+  <h1 class="title">GOOD LUCK!</h1>
+
+  <div class="wheel-wrapper" id="wheelWrapper">
+    <div class="wheel-border"></div>
+    <div class="wheel-canvas-container">
+      <canvas id="wheelCanvas"></canvas>
+    </div>
+
+    <!-- Diamond Pointer SVG -->
+    <svg class="pointer" viewBox="0 0 44 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="gemGrad" x1="22" y1="0" x2="22" y2="52" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#7aff7a"></stop>
+          <stop offset="40%" stop-color="#2ecc40"></stop>
+          <stop offset="100%" stop-color="#1a7a1a"></stop>
+        </linearGradient>
+        <linearGradient id="gemBorder" x1="22" y1="0" x2="22" y2="52" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#ffd700"></stop>
+          <stop offset="100%" stop-color="#c8860a"></stop>
+        </linearGradient>
+      </defs>
+      <polygon points="22,0 44,18 22,52 0,18" fill="url(#gemBorder)"></polygon>
+      <polygon points="22,3 41,18 22,48 3,18" fill="url(#gemGrad)"></polygon>
+      <polygon points="22,3 32,18 22,48" fill="rgba(255,255,255,0.15)"></polygon>
+      <polygon points="22,8 12,18 22,14" fill="rgba(255,255,255,0.25)"></polygon>
+    </svg>
+
+    <button class="spin-btn" id="spinBtn">SPIN</button>
+  </div>
+
+  <div class="result-area">
+    <div class="result-label" id="resultLabel"></div>
+    <div class="result-text" id="resultText"></div>
+  </div>
+
+  <p class="footer-text">🍀 Tap SPIN to try your luck! 🍀</p>
+</div>
+
+<!-- Result Modal -->
+<div class="result-modal-overlay" id="resultModal">
+  <div class="result-modal">
+    <div class="emoji" id="modalEmoji"></div>
+    <div class="prize-name" id="modalPrize"></div>
+    <div class="prize-sub" id="modalSub"></div>
+    <button class="close-btn" id="modalClose">Spin Again!</button>
+  </div>
+</div>
+
+<div class="confetti-container" id="confettiContainer"></div>
+
+<script>
+// Dark mode detection
+if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+  document.documentElement.classList.add('dark');
+}
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', event => {
+  if (event.matches) {
+    document.documentElement.classList.add('dark');
+  } else {
+    document.documentElement.classList.remove('dark');
+  }
+});
+
+// Prizes data
+const prizes = [
+  { label: '77', emoji: '7️⃣', color1: '#4a9e4a', color2: '#3d8c3d', desc: 'Lucky Sevens!', sub: 'Triple luck is on your side!' },
+  { label: 'Coin', emoji: '🪙', color1: '#3d8c3d', color2: '#357a35', desc: 'Gold Coin!', sub: 'A pot of gold awaits!' },
+  { label: 'Hat', emoji: '🎩', color1: '#4a9e4a', color2: '#3d8c3d', desc: 'Leprechaun Hat!', sub: 'Magical powers unlocked!' },
+  { label: 'Flag', emoji: '🇮🇪', color1: '#3d8c3d', color2: '#357a35', desc: 'Irish Flag!', sub: 'Erin go bragh!' },
+  { label: 'Horseshoe', emoji: '🧲', color1: '#4a9e4a', color2: '#3d8c3d', desc: 'Lucky Horseshoe!', sub: 'Fortune smiles upon you!' },
+  { label: 'Glasses', emoji: '🟢', color1: '#3d8c3d', color2: '#357a35', desc: 'Irish Glasses!', sub: 'See the world in green!' },
+  { label: 'Heart', emoji: '💚', color1: '#4a9e4a', color2: '#3d8c3d', desc: 'Irish Heart!', sub: 'Love and luck combined!' },
+  { label: 'Shamrock', emoji: '☘️', color1: '#3d8c3d', color2: '#357a35', desc: 'Lucky Shamrock!', sub: 'The ultimate good fortune!' },
+];
+
+const numSegments = prizes.length;
+const segmentAngle = (2 * Math.PI) / numSegments;
+
+// Canvas setup
+const canvas = document.getElementById('wheelCanvas');
+const ctx = canvas.getContext('2d');
+let wheelSize = 0;
+let currentRotation = 0;
+let isSpinning = false;
+
+function resizeCanvas() {
+  const wrapper = document.getElementById('wheelWrapper');
+  const size = wrapper.clientWidth;
+  wheelSize = size;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = size * dpr;
+  canvas.height = size * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawWheel(currentRotation);
+}
+
+function drawWheel(rotation) {
+  const cx = wheelSize / 2;
+  const cy = wheelSize / 2;
+  const radius = wheelSize / 2 - 2;
+
+  ctx.clearRect(0, 0, wheelSize, wheelSize);
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(rotation);
+
+  // Draw segments
+  for (let i = 0; i < numSegments; i++) {
+    const startAngle = i * segmentAngle - Math.PI / 2;
+    const endAngle = startAngle + segmentAngle;
+
+    // Segment fill
+    const grad = ctx.createRadialGradient(0, 0, radius * 0.15, 0, 0, radius);
+    grad.addColorStop(0, prizes[i].color1);
+    grad.addColorStop(1, prizes[i].color2);
+
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, radius, startAngle, endAngle);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Segment border
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, radius, startAngle, endAngle);
+    ctx.closePath();
+    ctx.strokeStyle = 'rgba(255,215,0,0.3)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Emoji + label
+    ctx.save();
+    const midAngle = startAngle + segmentAngle / 2;
+    const emojiDist = radius * 0.62;
+    const labelDist = radius * 0.82;
+
+    ctx.translate(
+      Math.cos(midAngle) * emojiDist,
+      Math.sin(midAngle) * emojiDist
+    );
+    ctx.rotate(midAngle + Math.PI / 2);
+    ctx.font = `${Math.round(radius * 0.14)}px serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(prizes[i].emoji, 0, 0);
+
+    ctx.restore();
+
+    // Small circle bg behind label
+    ctx.save();
+    const dotX = Math.cos(midAngle) * (radius * 0.82);
+    const dotY = Math.sin(midAngle) * (radius * 0.82);
+    ctx.beginPath();
+    ctx.arc(dotX, dotY, radius * 0.09, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0,0,0,0.15)';
+    ctx.fill();
+
+    ctx.translate(dotX, dotY);
+    ctx.rotate(midAngle + Math.PI / 2);
+    ctx.font = `600 ${Math.round(radius * 0.065)}px Fredoka, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffd700';
+    ctx.fillText(prizes[i].label, 0, 0);
+    ctx.restore();
+  }
+
+  // Inner circle decoration
+  ctx.beginPath();
+  ctx.arc(0, 0, radius * 0.18, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(0,0,0,0.1)';
+  ctx.fill();
+
+  ctx.restore();
+}
+
+// Spinning logic
+const spinBtn = document.getElementById('spinBtn');
+const resultLabel = document.getElementById('resultLabel');
+const resultText = document.getElementById('resultText');
+
+spinBtn.addEventListener('click', startSpin);
+
+function startSpin() {
+  if (isSpinning) return;
+  isSpinning = true;
+  spinBtn.disabled = true;
+  resultLabel.textContent = '';
+  resultText.textContent = '';
+
+  // Random spin: 5-9 full rotations + random segment offset
+  const extraRotations = (5 + Math.random() * 4) * 2 * Math.PI;
+  const randomSegment = Math.random() * 2 * Math.PI;
+  const targetRotation = currentRotation + extraRotations + randomSegment;
+
+  const startTime = performance.now();
+  const duration = 4000 + Math.random() * 1500; // 4-5.5 seconds
+  const startRotation = currentRotation;
+
+  function easeOutQuart(t) {
+    return 1 - Math.pow(1 - t, 4);
+  }
+
+  function animate(now) {
+    const elapsed = now - startTime;
+    const progress = Math.min(elapsed / duration, 1);
+    const eased = easeOutQuart(progress);
+
+    currentRotation = startRotation + (targetRotation - startRotation) * eased;
+    drawWheel(currentRotation);
+
+    if (progress < 1) {
+      requestAnimationFrame(animate);
+    } else {
+      currentRotation = targetRotation;
+      isSpinning = false;
+      spinBtn.disabled = false;
+      announceResult();
+    }
+  }
+
+  requestAnimationFrame(animate);
+
+  // Play tick sound simulation via subtle visual feedback
+  addSpinSparkles();
+}
+
+function announceResult() {
+  // The pointer is at the top (12 o'clock = -PI/2)
+  // Normalize rotation to find which segment is at the pointer
+  let normalizedAngle = currentRotation % (2 * Math.PI);
+  if (normalizedAngle < 0) normalizedAngle += 2 * Math.PI;
+
+  // The wheel rotates clockwise, pointer at top
+  // Segment 0 starts at -PI/2, going clockwise
+  // At rotation R, the segment under the pointer is:
+  const pointerAngle = (2 * Math.PI - normalizedAngle) % (2 * Math.PI);
+  const segmentIndex = Math.floor(pointerAngle / segmentAngle) % numSegments;
+
+  const prize = prizes[segmentIndex];
+
+  resultLabel.textContent = 'You landed on:';
+  resultText.innerHTML = `${prize.emoji} ${prize.desc}`;
+
+  // Show modal
+  showResultModal(prize);
+  launchConfetti();
+}
+
+function showResultModal(prize) {
+  const modal = document.getElementById('resultModal');
+  document.getElementById('modalEmoji').textContent = prize.emoji;
+  document.getElementById('modalPrize').textContent = prize.desc;
+  document.getElementById('modalSub').textContent = prize.sub;
+  modal.classList.add('show');
+}
+
+document.getElementById('modalClose').addEventListener('click', () => {
+  document.getElementById('resultModal').classList.remove('show');
+});
+
+document.getElementById('resultModal').addEventListener('click', (e) => {
+  if (e.target === e.currentTarget) {
+    e.currentTarget.classList.remove('show');
+  }
+});
+
+// Confetti
+function launchConfetti() {
+  const container = document.getElementById('confettiContainer');
+  const colors = ['#ffd700', '#2ecc40', '#ff6b35', '#fff', '#f5a623', '#7aff7a', '#ff4757'];
+  const shapes = ['circle', 'square'];
+
+  for (let i = 0; i < 60; i++) {
+    const piece = document.createElement('div');
+    piece.className = 'confetti-piece';
+    const color = colors[Math.floor(Math.random() * colors.length)];
+    const shape = shapes[Math.floor(Math.random() * shapes.length)];
+    const size = 6 + Math.random() * 8;
+
+    piece.style.left = Math.random() * 100 + '%';
+    piece.style.width = size + 'px';
+    piece.style.height = size + 'px';
+    piece.style.background = color;
+    piece.style.borderRadius = shape === 'circle' ? '50%' : '2px';
+    piece.style.animationDuration = (2 + Math.random() * 2) + 's';
+    piece.style.animationDelay = (Math.random() * 0.8) + 's';
+
+    container.appendChild(piece);
+
+    setTimeout(() => {
+      if (piece.parentNode) piece.parentNode.removeChild(piece);
+    }, 5000);
+  }
+}
+
+// Sparkles on spin
+function addSpinSparkles() {
+  const wrapper = document.getElementById('wheelWrapper');
+  for (let i = 0; i < 8; i++) {
+    setTimeout(() => {
+      const sparkle = document.createElement('div');
+      sparkle.className = 'sparkle';
+      const angle = Math.random() * Math.PI * 2;
+      const dist = 30 + Math.random() * (wheelSize / 2 - 40);
+      sparkle.style.left = (wheelSize / 2 + Math.cos(angle) * dist) + 'px';
+      sparkle.style.top = (wheelSize / 2 + Math.sin(angle) * dist) + 'px';
+      sparkle.style.animationDelay = (Math.random() * 0.5) + 's';
+      wrapper.appendChild(sparkle);
+      setTimeout(() => {
+        if (sparkle.parentNode) sparkle.parentNode.removeChild(sparkle);
+      }, 2000);
+    }, i * 200);
+  }
+}
+
+// Background floating shamrocks
+function createBgShamrocks() {
+  const container = document.getElementById('bgShamrocks');
+  const symbols = ['☘️', '🍀', '✦', '⭐'];
+  for (let i = 0; i < 20; i++) {
+    const span = document.createElement('span');
+    span.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+    span.style.left = Math.random() * 100 + '%';
+    span.style.fontSize = (16 + Math.random() * 24) + 'px';
+    span.style.animationDuration = (8 + Math.random() * 12) + 's';
+    span.style.animationDelay = (Math.random() * 10) + 's';
+    container.appendChild(span);
+  }
+}
+
+// Init
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+createBgShamrocks();
+</script>
+
+
+
+</body></html>
